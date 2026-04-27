@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MythicMobs 怪物生成器</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --bg2: #16213e;
+    --bg3: #0f3460;
+    --accent: #e94560;
+    --accent2: #f5a623;
+    --text: #e0e0e0;
+    --text2: #a0a0b0;
+    --border: #2a2a4a;
+    --card: #1e2a4a;
+    --input-bg: #0d1b2a;
+    --success: #4caf50;
+    --danger: #e94560;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --radius: 8px;
+    --shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--bg2), var(--bg3));
+    padding: 20px 30px;
+    border-bottom: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header h1 {
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .header h1 span { color: var(--accent); }
+  .header .subtitle {
+    color: var(--text2);
+    font-size: 13px;
+  }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #d63850; transform: translateY(-1px); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #3d9140; transform: translateY(-1px); }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #c73850; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+  /* Layout */
+  .app-container {
+    display: grid;
+    grid-template-columns: 1fr 480px;
+    gap: 0;
+    height: calc(100vh - 80px);
+  }
+  @media (max-width: 1024px) {
+    .app-container { grid-template-columns: 1fr; height: auto; }
+    .preview-panel { height: 500px; position: sticky; top: 0; }
+  }
+
+  /* Form Panel */
+  .form-panel {
+    padding: 20px 24px;
+    overflow-y: auto;
+    height: calc(100vh - 80px);
+  }
+  @media (max-width: 1024px) {
+    .form-panel { height: auto; overflow: visible; }
+  }
+
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 12px 16px;
+    background: var(--bg2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-header:hover { background: var(--bg3); }
+  .section-header h3 {
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-header h3 .badge {
+    background: var(--accent);
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  .section-header .arrow {
+    transition: transform 0.2s;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .section-header.collapsed .arrow { transform: rotate(-90deg); }
+  .section-body { padding: 16px; }
+  .section-header.collapsed + .section-body { display: none; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .form-row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .form-row-4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .form-group {
+    margin-bottom: 12px;
+  }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .form-group label .hint {
+    color: var(--text2);
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+    font-size: 11px;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 13px;
+    font-family: var(--font);
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23a0a0b0' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+  select option {
+    background: var(--bg);
+    color: var(--text);
+  }
+  input[type="number"] { -moz-appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.5; }
+  textarea {
+    resize: vertical;
+    min-height: 60px;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 12px;
+  }
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .checkbox-group label {
+    margin-bottom: 0;
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+
+  /* Toggle switches */
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+  }
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--input-bg);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .toggle-item label {
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+    margin-bottom: 0;
+    cursor: pointer;
+  }
+  .switch {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+  .switch .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: #444;
+    border-radius: 20px;
+    transition: 0.2s;
+  }
+  .switch .slider:before {
+    content: '';
+    position: absolute;
+    height: 16px;
+    width: 16px;
+    left: 2px;
+    bottom: 2px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.2s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider:before { transform: translateX(16px); }
+
+  /* List items (equipment, drops, skills) */
+  .list-section {
+    margin-bottom: 12px;
+  }
+  .list-section:last-child { margin-bottom: 0; }
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .list-header label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0;
+  }
+  .list-items { display: flex; flex-direction: column; gap: 6px; }
+  .list-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color 0.2s;
+  }
+  .list-item:hover { border-color: var(--accent2); }
+  .list-item .drag-handle {
+    cursor: grab;
+    color: var(--text2);
+    font-size: 14px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .list-item .drag-handle:active { cursor: grabbing; }
+  .list-item input { flex: 1; border: none; background: transparent; padding: 4px 6px; }
+  .list-item input:focus { border: none; box-shadow: none; }
+  .list-item .remove-btn {
+    background: none;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0 4px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .list-item .remove-btn:hover { transform: scale(1.2); }
+  .add-btn {
+    padding: 6px 14px;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 12px;
+    width: 100%;
+    transition: all 0.2s;
+  }
+  .add-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(233, 69, 96, 0.05);
+  }
+
+  /* Drop-specific fields */
+  .drop-fields { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+  .drop-fields input, .drop-fields select { flex: 1; min-width: 80px; border: none; background: transparent; padding: 4px 6px; }
+  .drop-fields input:focus, .drop-fields select:focus { border: none; box-shadow: none; }
+  .drop-fields select { background-position: right 4px center; padding-right: 20px; }
+
+  .skill-fields { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+  .skill-fields input { flex: 1; min-width: 60px; border: none; background: transparent; padding: 4px 6px; }
+  .skill-fields select { flex-shrink: 0; border: none; background: transparent; padding: 4px 20px 4px 6px; min-width: 100px; }
+  .skill-fields input:focus, .skill-fields select:focus { border: none; box-shadow: none; }
+
+  /* Preview Panel */
+  .preview-panel {
+    background: var(--bg2);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 80px);
+  }
+  .preview-header {
+    padding: 12px 16px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .preview-header h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .preview-actions { display: flex; gap: 8px; }
+
+  .preview-content {
+    flex: 1;
+    padding: 0;
+    overflow: auto;
+    position: relative;
+  }
+  .preview-content pre {
+    padding: 16px;
+    margin: 0;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre;
+    overflow-x: auto;
+    min-height: 100%;
+    tab-size: 2;
+  }
+  .preview-content pre .key { color: #7ec8e3; }
+  .preview-content pre .string { color: #a8e6cf; }
+  .preview-content pre .number { color: #ffd3b6; }
+  .preview-content pre .bool { color: #c3aed6; }
+  .preview-content pre .comment { color: #6c6c8a; font-style: italic; }
+  .preview-content pre .list-mark { color: #ff8a8a; }
+
+  .preview-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text2);
+    font-size: 14px;
+    text-align: center;
+    padding: 40px;
+  }
+
+  /* Toast notifications */
+  .toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow);
+    animation: slideIn 0.3s ease;
+    max-width: 360px;
+  }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  .toast.info { background: var(--bg3); }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* Copy indicator */
+  .copy-flash {
+    animation: copyFlash 0.4s ease;
+  }
+  @keyframes copyFlash {
+    0% { background: rgba(233, 69, 96, 0.2); }
+    100% { background: transparent; }
+  }
+
+  /* Color preview in display name */
+  .color-preview {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-left: 4px;
+    border: 1px solid var(--border);
+  }
+
+  /* Responsive full-width on very small */
+  @media (max-width: 640px) {
+    .form-row, .form-row-3, .form-row-4 {
+      grid-template-columns: 1fr;
+    }
+    .header { padding: 14px 16px; }
+    .header h1 { font-size: 18px; }
+    .form-panel { padding: 12px; }
+    .toggle-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div>
+    <h1>⚔️ Mythic<span>Mobs</span> 生成器</h1>
+    <div class="subtitle">MythicMobs 怪物 YAML 配置生成工具</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline" onclick="resetForm()">🔄 重置</button>
+    <button class="btn btn-primary" onclick="copyYAML()">📋 复制 YAML</button>
+    <button class="btn btn-success" onclick="exportYAML()">⬇️ 导出 .yml</button>
+  </div>
+</header>
+
+<!-- Main Content -->
+<div class="app-container">
+
+  <!-- Form Panel -->
+  <div class="form-panel">
+
+    <!-- Basic Settings -->
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <h3>📦 基础设置</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>怪物内部名称 <span class="hint">(必须)</span></label>
+            <input type="text" id="mobName" value="SkeletalKing" placeholder="如: SkeletalKing" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>生物类型 <span class="hint">(必须)</span></label>
+            <select id="mobType" onchange="generateYAML()">
+              <optgroup label="--- 亡灵生物 ---">
+                <option value="ZOMBIE">ZOMBIE</option>
+                <option value="HUSK">HUSK</option>
+                <option value="DROWNED">DROWNED</option>
+                <option value="SKELETON">SKELETON</option>
+                <option value="WITHER_SKELETON">WITHER_SKELETON</option>
+                <option value="STRAY">STRAY</option>
+                <option value="WITHER">WITHER</option>
+                <option value="PHANTOM">PHANTOM</option>
+                <option value="ZOGLIN">ZOGLIN</option>
+                <option value="ZOMBIFIED_PIGLIN">ZOMBIFIED_PIGLIN</option>
+                <option value="ZOMBIE_VILLAGER">ZOMBIE_VILLAGER</option>
+                <option value="SKELETON_HORSE">SKELETON_HORSE</option>
+                <option value="ZOMBIE_HORSE">ZOMBIE_HORSE</option>
+              </optgroup>
+              <optgroup label="--- 敌对生物 ---">
+                <option value="CREEPER">CREEPER</option>
+                <option value="SPIDER">SPIDER</option>
+                <option value="CAVE_SPIDER">CAVE_SPIDER</option>
+                <option value="ENDERMAN">ENDERMAN</option>
+                <option value="ENDERMITE">ENDERMITE</option>
+                <option value="SHULKER">SHULKER</option>
+                <option value="SILVERFISH">SILVERFISH</option>
+                <option value="BLAZE">BLAZE</option>
+                <option value="GHAST">GHAST</option>
+                <option value="MAGMA_CUBE">MAGMA_CUBE</option>
+                <option value="SLIME">SLIME</option>
+                <option value="GUARDIAN">GUARDIAN</option>
+                <option value="ELDER_GUARDIAN">ELDER_GUARDIAN</option>
+                <option value="EVOKER">EVOKER</option>
+                <option value="VINDICATOR">VINDICATOR</option>
+                <option value="PILLAGER">PILLAGER</option>
+                <option value="RAVAGER">RAVAGER</option>
+                <option value="VEX">VEX</option>
+                <option value="WARDEN">WARDEN</option>
+                <option value="BREEZE">BREEZE</option>
+                <option value="HOGLIN">HOGLIN</option>
+                <option value="PIGLIN">PIGLIN</option>
+                <option value="PIGLIN_BRUTE">PIGLIN_BRUTE</option>
+              </optgroup>
+              <optgroup label="--- 被动生物 ---">
+                <option value="BAT">BAT</option>
+                <option value="BEE">BEE</option>
+                <option value="CAT">CAT</option>
+                <option value="CHICKEN">CHICKEN</option>
+                <option value="COW">COW</option>
+                <option value="DOLPHIN">DOLPHIN</option>
+                <option value="DONKEY">DONKEY</option>
+                <option value="FOX">FOX</option>
+                <option value="FROG">FROG</option>
+                <option value="GOAT">GOAT</option>
+                <option value="HORSE">HORSE</option>
+                <option value="LLAMA">LLAMA</option>
+                <option value="MUSHROOM_COW">MUSHROOM_COW</option>
+                <option value="MULE">MULE</option>
+                <option value="OCELOT">OCELOT</option>
+                <option value="PANDA">PANDA</option>
+                <option value="PARROT">PARROT</option>
+                <option value="PIG">PIG</option>
+                <option value="RABBIT">RABBIT</option>
+                <option value="SHEEP">SHEEP</option>
+                <option value="STRIDER">STRIDER</option>
+                <option value="TURTLE">TURTLE</option>
+                <option value="WOLF">WOLF</option>
+                <option value="ALLAY">ALLAY</option>
+                <option value="ARMADILLO">ARMADILLO</option>
+                <option value="CAMEL">CAMEL</option>
+                <option value="SNIFFER">SNIFFER</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>显示名称 <span class="hint">(&amp;颜色代码)</span></label>
+            <input type="text" id="displayName" value="&amp;c&amp;l骷髅王" placeholder="&c&l骷髅王" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>等级</label>
+            <input type="number" id="level" value="1" min="1" max="9999" oninput="generateYAML()">
+          </div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>生命值 ❤️</label>
+            <input type="number" id="health" value="200" min="1" step="0.5" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>攻击力 ⚔️</label>
+            <input type="number" id="damage" value="30" min="0" step="0.5" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>护甲值 🛡️</label>
+            <input type="number" id="armor" value="10" min="0" step="0.5" oninput="generateYAML()">
+          </div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>移动速度</label>
+            <input type="number" id="movementSpeed" value="0.3" min="0" step="0.05" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>攻击速度</label>
+            <input type="number" id="attackSpeed" value="0.5" min="0" step="0.1" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>击退抗性</label>
+            <input type="number" id="knockbackResistance" value="0.5" min="0" max="1" step="0.1" oninput="generateYAML()">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>追踪范围</label>
+            <input type="number" id="followRange" value="32" min="1" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>最大战斗距离</label>
+            <input type="number" id="maxCombatDistance" value="50" min="1" oninput="generateYAML()">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>盔甲穿透</label>
+            <input type="number" id="armorPenetration" value="0" min="0" step="0.5" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>击退附加</label>
+            <input type="number" id="knockback" value="0" min="0" step="0.1" oninput="generateYAML()">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>烧伤免疫 <span class="hint">(Fire resistance)</span></label>
+            <select id="fireResistance" onchange="generateYAML()">
+              <option value="">默认</option>
+              <option value="true">是</option>
+              <option value="false">否</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>隐藏标签</label>
+            <select id="hideNametag" onchange="generateYAML()">
+              <option value="">默认</option>
+              <option value="true">是</option>
+              <option value="false">否</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Options -->
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <h3>⚙️ 选项设置</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="toggle-grid">
+          <div class="toggle-item">
+            <label>阻止随机装备</label>
+            <div class="switch"><input type="checkbox" id="optPreventRandomEquipment" checked onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>阻止方块侵蚀</label>
+            <div class="switch"><input type="checkbox" id="optPreventBlockInfested" checked onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>阻止其他掉落</label>
+            <div class="switch"><input type="checkbox" id="optPreventOtherDrops" checked onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>Persistence 持久化</label>
+            <div class="switch"><input type="checkbox" id="optPersistent" checked onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>Despawn 自然消失</label>
+            <div class="switch"><input type="checkbox" id="optDespawn" checked onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>沉默模式</label>
+            <div class="switch"><input type="checkbox" id="optSilent" onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>显示血量</label>
+            <div class="switch"><input type="checkbox" id="optShowHealth" onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>碰撞体积</label>
+            <div class="switch"><input type="checkbox" id="optCollision" checked onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>无敌模式</label>
+            <div class="switch"><input type="checkbox" id="optInvincible" onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>始终显示名称</label>
+            <div class="switch"><input type="checkbox" id="optAlwaysShowName" onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>可驯服</label>
+            <div class="switch"><input type="checkbox" id="optTameable" onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+          <div class="toggle-item">
+            <label>可交互</label>
+            <div class="switch"><input type="checkbox" id="optInteractable" onchange="generateYAML()"><span class="slider"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Equipment -->
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <h3>🎯 装备配置</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:12px;color:var(--text2);margin-bottom:10px;">格式: 装备槽 - 物品材质 : 掉落概率</p>
+        <div id="equipmentList" class="list-items"></div>
+        <button class="add-btn" onclick="addEquipment()">+ 添加装备</button>
+      </div>
+    </div>
+
+    <!-- Drops -->
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <h3>🎁 掉落物</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>经验值(基础)</label>
+            <input type="number" id="dropExp" value="50" min="0" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>每级额外经验</label>
+            <input type="number" id="dropExpPerLevel" value="5" min="0" oninput="generateYAML()">
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <p style="font-size:12px;color:var(--text2);margin-bottom:8px;">自定义物品掉落</p>
+          <div id="dropsList" class="list-items"></div>
+          <button class="add-btn" onclick="addDrop()">+ 添加掉落物</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skills -->
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <h3>⚡ 技能</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:12px;color:var(--text2);margin-bottom:10px;">技能名称、触发条件与触发概率</p>
+        <div id="skillsList" class="list-items"></div>
+        <button class="add-btn" onclick="addSkill()">+ 添加技能</button>
+      </div>
+    </div>
+
+    <!-- AI Selectors -->
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <h3>🧠 AI 选择器</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>AI 目标选择器</label>
+            <div id="aiGoalList" class="list-items"></div>
+            <button class="add-btn" onclick="addAIGoal()">+ 添加 AI 目标</button>
+          </div>
+          <div class="form-group">
+            <label>AI 攻击目标选择器</label>
+            <div id="aiTargetList" class="list-items"></div>
+            <button class="add-btn" onclick="addAITarget()">+ 添加攻击目标</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Modifiers & Kill Messages -->
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <h3>📈 等级修正 & 击杀消息</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:12px;color:var(--text2);margin-bottom:10px;">每升一级的额外属性加成</p>
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>每级+生命</label>
+            <input type="number" id="modHealth" value="5" min="0" step="0.5" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>每级+攻击</label>
+            <input type="number" id="modDamage" value="1" min="0" step="0.5" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>每级+护甲</label>
+            <input type="number" id="modArmor" value="0.5" min="0" step="0.1" oninput="generateYAML()">
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <div class="list-header"><label>击杀消息</label></div>
+          <div id="killMessagesList" class="list-items"></div>
+          <button class="add-btn" onclick="addKillMessage()">+ 添加击杀消息</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters & Mount -->
+    <div class="section">
+      <div class="section-header" onclick="toggleSection(this)">
+        <h3>🌍 过滤 & 坐骑</h3>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>坐骑 <span class="hint">(怪物内部名称)</span></label>
+            <input type="text" id="mount" placeholder="如: WarHorse" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>伪装 <span class="hint">(Disguise)</span></label>
+            <input type="text" id="disguise" placeholder="如: PLAYER Herobrine" oninput="generateYAML()">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>世界限制</label>
+            <input type="text" id="world" placeholder="如: world,world_nether" oninput="generateYAML()">
+          </div>
+          <div class="form-group">
+            <label>生物群系限制</label>
+            <input type="text" id="biome" placeholder="如: PLAINS,DESERT" oninput="generateYAML()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Preview Panel -->
+  <div class="preview-panel">
+    <div class="preview-header">
+      <h3>📄 YAML 预览</h3>
+      <div class="preview-actions">
+        <button class="btn btn-sm btn-outline" onclick="copyYAML()" title="复制到剪贴板">📋</button>
+        <button class="btn btn-sm btn-success" onclick="exportYAML()" title="下载文件">⬇️</button>
+      </div>
+    </div>
+    <div class="preview-content" id="previewContent">
+      <div class="preview-empty">
+        <div>
+          <div style="font-size:40px;margin-bottom:12px;">📝</div>
+          配置完成后将在此处显示 YAML 预览
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+// Initialization
+// ============================================================
+const DEFAULT_EQUIPMENT = [
+  { slot: 'HAND', material: 'DIAMOND_SWORD', chance: 1 },
+  { slot: 'HELMET', material: 'DIAMOND_HELMET', chance: 1 },
+  { slot: 'CHESTPLATE', material: 'NETHERITE_CHESTPLATE', chance: 1 },
+  { slot: 'LEGGINGS', material: 'NETHERITE_LEGGINGS', chance: 1 },
+  { slot: 'BOOTS', material: 'NETHERITE_BOOTS', chance: 1 },
+];
+const DEFAULT_DROPS = [
+  { material: 'DIAMOND', amount: 3, chance: 0.5 },
+  { material: 'NETHERITE_SCRAP', amount: 1, chance: 0.2 },
+];
+const DEFAULT_SKILLS = [
+  { name: 'LightningStrike', trigger: 'onDamaged', chance: 0.3 },
+  { name: 'HealSelf', trigger: 'onSpawn', chance: 1 },
+];
+const DEFAULT_AI_GOALS = ['clear', 'meleeAttack', 'randomStroll', 'lookAtPlayers'];
+const DEFAULT_AI_TARGETS = ['clear', 'attacker', 'players'];
+const DEFAULT_KILL_MESSAGES = ['<mob.name> 击杀了 <trigger.name>'];
+
+const EQUIPMENT_SLOTS = [
+  'HAND', 'OFF_HAND', 'HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS'
+];
+const SKILL_TRIGGERS = [
+  'onSpawn', 'onDamaged', 'onAttack', 'onKillPlayer', 'onDeath',
+  'onTimer:20', 'onEnterCombat', 'onLeaveCombat', 'onInteract',
+  'onExplode', 'onShoot', 'onTeleport', 'onTargetChange', 'onSignal',
+  'onAttackPlayer', 'onAttackEntity', 'onCollide', 'onBlockBreak'
+];
+const AI_GOAL_OPTIONS = [
+  'clear', 'meleeAttack', 'randomStroll', 'lookAtPlayers', 'flee',
+  'randomFly', 'swim', 'tempt', 'follow', 'avoid',
+  'bowAttack', 'crossbowAttack', 'breakBlocks', 'doors',
+  'moveThroughVillage', 'openDoors', 'restrictSun', 'float',
+  'leapAtTarget', 'panic', 'randomLookAround', 'wander'
+];
+const AI_TARGET_OPTIONS = [
+  'clear', 'attacker', 'players', 'monsters', 'animals',
+  'golems', 'villagers', 'specific', 'npc', 'water'
+];
+const MATERIALS = [
+  'DIAMOND_SWORD', 'DIAMOND_AXE', 'DIAMOND_PICKAXE', 'DIAMOND_SHOVEL', 'DIAMOND_HOE',
+  'NETHERITE_SWORD', 'NETHERITE_AXE', 'NETHERITE_PICKAXE', 'NETHERITE_SHOVEL', 'NETHERITE_HOE',
+  'IRON_SWORD', 'IRON_AXE', 'STONE_SWORD', 'WOODEN_SWORD', 'GOLDEN_SWORD',
+  'BOW', 'CROSSBOW', 'TRIDENT', 'MACE', 'SHIELD',
+  'DIAMOND_HELMET', 'DIAMOND_CHESTPLATE', 'DIAMOND_LEGGINGS', 'DIAMOND_BOOTS',
+  'NETHERITE_HELMET', 'NETHERITE_CHESTPLATE', 'NETHERITE_LEGGINGS', 'NETHERITE_BOOTS',
+  'IRON_HELMET', 'IRON_CHESTPLATE', 'IRON_LEGGINGS', 'IRON_BOOTS',
+  'CHAINMAIL_HELMET', 'CHAINMAIL_CHESTPLATE', 'CHAINMAIL_LEGGINGS', 'CHAINMAIL_BOOTS',
+  'LEATHER_HELMET', 'LEATHER_CHESTPLATE', 'LEATHER_LEGGINGS', 'LEATHER_BOOTS',
+  'DIAMOND', 'IRON_INGOT', 'GOLD_INGOT', 'NETHERITE_INGOT', 'NETHERITE_SCRAP',
+  'EMERALD', 'LAPIS_LAZULI', 'REDSTONE', 'COAL', 'AMETHYST_SHARD',
+  'GOLDEN_APPLE', 'ENCHANTED_GOLDEN_APPLE', 'ENDER_PEARL', 'ENDER_EYE',
+  'BLAZE_ROD', 'BLAZE_POWDER', 'GHAST_TEAR', 'MAGMA_CREAM', 'SLIME_BALL',
+  'SPIDER_EYE', 'FERMENTED_SPIDER_EYE', 'GUNPOWDER', 'BONE', 'STRING',
+  'ARROW', 'SPECTRAL_ARROW', 'TIPPED_ARROW', 'EXPERIENCE_BOTTLE',
+  'TOTEM_OF_UNDYING', 'NAUTILUS_SHELL', 'HEART_OF_THE_SEA',
+  'COOKED_BEEF', 'COOKED_PORKCHOP', 'COOKED_CHICKEN', 'GOLDEN_CARROT',
+  'POTION', 'SPLASH_POTION', 'LINGERING_POTION',
+];
+
+// ============================================================
+// State
+// ============================================================
+let equipment = DEFAULT_EQUIPMENT.map(e => ({...e}));
+let drops = DEFAULT_DROPS.map(d => ({...d}));
+let skills = DEFAULT_SKILLS.map(s => ({...s}));
+let aiGoals = DEFAULT_AI_GOALS.map(g => g);
+let aiTargets = DEFAULT_AI_TARGETS.map(t => t);
+let killMessages = DEFAULT_KILL_MESSAGES.map(m => m);
+
+// ============================================================
+// Render dynamic lists
+// ============================================================
+function renderEquipment() {
+  const container = document.getElementById('equipmentList');
+  container.innerHTML = equipment.map((e, i) => `
+    <div class="list-item">
+      <span class="drag-handle">⣿</span>
+      <div class="drop-fields">
+        <select data-idx="${i}" data-field="slot" onchange="updateEquipment(${i}, 'slot', this.value)" style="min-width:120px;">
+          ${EQUIPMENT_SLOTS.map(s => `<option value="${s}" ${e.slot === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+        <input type="text" value="${e.material}" placeholder="材质" data-idx="${i}" oninput="updateEquipment(${i}, 'material', this.value)" list="mat-list-${i}">
+        <datalist id="mat-list-${i}">${MATERIALS.map(m => `<option value="${m}">`).join('')}</datalist>
+        <input type="number" value="${e.chance}" min="0" max="1" step="0.05" placeholder="概率" data-idx="${i}" oninput="updateEquipment(${i}, 'chance', parseFloat(this.value) || 0)" style="max-width:70px;">
+      </div>
+      <button class="remove-btn" onclick="removeEquipment(${i})">×</button>
+    </div>
+  `).join('');
+  generateYAML();
+}
+
+function updateEquipment(idx, field, value) {
+  equipment[idx][field] = value;
+  generateYAML();
+}
+
+function addEquipment() {
+  equipment.push({ slot: 'HAND', material: 'IRON_SWORD', chance: 1 });
+  renderEquipment();
+}
+
+function removeEquipment(idx) {
+  equipment.splice(idx, 1);
+  renderEquipment();
+}
+
+function renderDrops() {
+  const container = document.getElementById('dropsList');
+  container.innerHTML = drops.map((d, i) => `
+    <div class="list-item">
+      <span class="drag-handle">⣿</span>
+      <div class="drop-fields">
+        <input type="text" value="${d.material}" placeholder="物品材质" data-idx="${i}" oninput="updateDrop(${i}, 'material', this.value)" list="drop-mat-list-${i}">
+        <datalist id="drop-mat-list-${i}">${MATERIALS.map(m => `<option value="${m}">`).join('')}</datalist>
+        <input type="number" value="${d.amount}" min="1" placeholder="数量" data-idx="${i}" oninput="updateDrop(${i}, 'amount', parseInt(this.value) || 1)" style="max-width:70px;">
+        <input type="number" value="${d.chance}" min="0" max="1" step="0.05" placeholder="概率" data-idx="${i}" oninput="updateDrop(${i}, 'chance', parseFloat(this.value) || 0)" style="max-width:80px;">
+      </div>
+      <button class="remove-btn" onclick="removeDrop(${i})">×</button>
+    </div>
+  `).join('');
+  generateYAML();
+}
+
+function updateDrop(idx, field, value) {
+  drops[idx][field] = value;
+  generateYAML();
+}
+
+function addDrop() {
+  drops.push({ material: 'DIAMOND', amount: 1, chance: 0.1 });
+  renderDrops();
+}
+
+function removeDrop(idx) {
+  drops.splice(idx, 1);
+  renderDrops();
+}
+
+function renderSkills() {
+  const container = document.getElementById('skillsList');
+  container.innerHTML = skills.map((s, i) => `
+    <div class="list-item">
+      <span class="drag-handle">⣿</span>
+      <div class="skill-fields">
+        <input type="text" value="${s.name}" placeholder="技能名称" data-idx="${i}" oninput="updateSkill(${i}, 'name', this.value)" style="min-width:100px;">
+        <select data-idx="${i}" onchange="updateSkill(${i}, 'trigger', this.value)">
+          ${SKILL_TRIGGERS.map(t => `<option value="${t}" ${s.trigger === t ? 'selected' : ''}>${t}</option>`).join('')}
+        </select>
+        <input type="number" value="${s.chance}" min="0" max="1" step="0.05" placeholder="概率" data-idx="${i}" oninput="updateSkill(${i}, 'chance', parseFloat(this.value) || 0)" style="max-width:70px;">
+      </div>
+      <button class="remove-btn" onclick="removeSkill(${i})">×</button>
+    </div>
+  `).join('');
+  generateYAML();
+}
+
+function updateSkill(idx, field, value) {
+  skills[idx][field] = value;
+  generateYAML();
+}
+
+function addSkill() {
+  skills.push({ name: 'NewSkill', trigger: 'onSpawn', chance: 1 });
+  renderSkills();
+}
+
+function removeSkill(idx) {
+  skills.splice(idx, 1);
+  renderSkills();
+}
+
+function renderAIGoals() {
+  const container = document.getElementById('aiGoalList');
+  container.innerHTML = aiGoals.map((g, i) => `
+    <div class="list-item">
+      <span class="drag-handle">⣿</span>
+      <select data-idx="${i}" onchange="updateAIGoal(${i}, this.value)" style="flex:1;border:none;background:transparent;">
+        ${AI_GOAL_OPTIONS.map(o => `<option value="${o}" ${g === o ? 'selected' : ''}>${o}</option>`).join('')}
+      </select>
+      <button class="remove-btn" onclick="removeAIGoal(${i})">×</button>
+    </div>
+  `).join('');
+  generateYAML();
+}
+
+function updateAIGoal(idx, value) {
+  aiGoals[idx] = value;
+  generateYAML();
+}
+
+function addAIGoal() {
+  aiGoals.push('meleeAttack');
+  renderAIGoals();
+}
+
+function removeAIGoal(idx) {
+  aiGoals.splice(idx, 1);
+  renderAIGoals();
+}
+
+function renderAITargets() {
+  const container = document.getElementById('aiTargetList');
+  container.innerHTML = aiTargets.map((t, i) => `
+    <div class="list-item">
+      <span class="drag-handle">⣿</span>
+      <select data-idx="${i}" onchange="updateAITarget(${i}, this.value)" style="flex:1;border:none;background:transparent;">
+        ${AI_TARGET_OPTIONS.map(o => `<option value="${o}" ${t === o ? 'selected' : ''}>${o}</option>`).join('')}
+      </select>
+      <button class="remove-btn" onclick="removeAITarget(${i})">×</button>
+    </div>
+  `).join('');
+  generateYAML();
+}
+
+function updateAITarget(idx, value) {
+  aiTargets[idx] = value;
+  generateYAML();
+}
+
+function addAITarget() {
+  aiTargets.push('players');
+  renderAITargets();
+}
+
+function removeAITarget(idx) {
+  aiTargets.splice(idx, 1);
+  renderAITargets();
+}
+
+function renderKillMessages() {
+  const container = document.getElementById('killMessagesList');
+  container.innerHTML = killMessages.map((m, i) => `
+    <div class="list-item">
+      <span class="drag-handle">⣿</span>
+      <input type="text" value="${m}" placeholder="击杀消息" data-idx="${i}" oninput="updateKillMessage(${i}, this.value)">
+      <button class="remove-btn" onclick="removeKillMessage(${i})">×</button>
+    </div>
+  `).join('');
+  generateYAML();
+}
+
+function updateKillMessage(idx, value) {
+  killMessages[idx] = value;
+  generateYAML();
+}
+
+function addKillMessage() {
+  killMessages.push('<mob.name> 击杀了 <trigger.name>');
+  renderKillMessages();
+}
+
+function removeKillMessage(idx) {
+  killMessages.splice(idx, 1);
+  renderKillMessages();
+}
+
+// ============================================================
+// YAML Generation
+// ============================================================
+function getVal(id) {
+  const el = document.getElementById(id);
+  if (!el) return '';
+  if (el.type === 'checkbox') return el.checked;
+  return el.value;
+}
+
+function generateYAML() {
+  const name = getVal('mobName').trim();
+  const type = getVal('mobType');
+  const display = getVal('displayName').trim();
+  const health = getVal('health');
+  const damage = getVal('damage');
+  const armor = getVal('armor');
+  const level = getVal('level');
+  const moveSpeed = getVal('movementSpeed');
+  const attackSpeed = getVal('attackSpeed');
+  const knockbackRes = getVal('knockbackResistance');
+  const followRange = getVal('followRange');
+  const maxCombat = getVal('maxCombatDistance');
+  const armPen = getVal('armorPenetration');
+  const knockback = getVal('knockback');
+  const fireRes = getVal('fireResistance');
+  const hideTag = getVal('hideNametag');
+
+  const lines = [];
+  const indent = '  ';
+
+  // Name header
+  if (!name) {
+    showPreview('<div class="preview-empty"><div><div style="font-size:36px;margin-bottom:8px;">✏️</div>请输入怪物内部名称</div></div>');
+    return;
+  }
+  lines.push(`${name}:`);
+
+  // Type
+  lines.push(`${indent}Type: ${type}`);
+
+  // Display
+  if (display) lines.push(`${indent}Display: '${display}'`);
+
+  // Level
+  if (level && parseInt(level) > 1) lines.push(`${indent}Level: ${level}`);
+
+  // Health
+  const hVal = parseFloat(health);
+  if (hVal && hVal !== 20) lines.push(`${indent}Health: ${hVal}`);
+
+  // Damage
+  const dVal = parseFloat(damage);
+  if (dVal && dVal !== 0) lines.push(`${indent}Damage: ${dVal}`);
+
+  // Armor
+  const aVal = parseFloat(armor);
+  if (aVal && aVal !== 0) lines.push(`${indent}Armor: ${aVal}`);
+
+  // ArmorPenetration
+  const apVal = parseFloat(armPen);
+  if (apVal && apVal !== 0) lines.push(`${indent}ArmorPenetration: ${apVal}`);
+
+  // Knockback
+  const kbVal = parseFloat(knockback);
+  if (kbVal && kbVal !== 0) lines.push(`${indent}Knockback: ${kbVal}`);
+
+  // FireResistance
+  if (fireRes !== '') {
+    lines.push(`${indent}FireResistance: ${fireRes}`);
+  }
+
+  // HideNametag
+  if (hideTag !== '') {
+    lines.push(`${indent}HideNametag: ${hideTag}`);
+  }
+
+  // Options
+  const opts = {};
+  const optFields = [
+    ['optPreventRandomEquipment', 'PreventRandomEquipment', true],
+    ['optPreventBlockInfested', 'PreventBlockInfested', true],
+    ['optPreventOtherDrops', 'PreventOtherDrops', true],
+    ['optPersistent', 'Persistent', true],
+    ['optDespawn', 'Despawn', true],
+    ['optSilent', 'Silent', false],
+    ['optShowHealth', 'ShowHealth', false],
+    ['optCollision', 'Collision', true],
+    ['optInvincible', 'Invincible', false],
+    ['optAlwaysShowName', 'AlwaysShowName', false],
+    ['optTameable', 'Tameable', false],
+    ['optInteractable', 'Interactable', false],
+  ];
+  let hasOptions = false;
+  for (const [id, key, defaultVal] of optFields) {
+    const val = document.getElementById(id).checked;
+    if (val !== defaultVal) {
+      opts[key] = val;
+      hasOptions = true;
+    }
+  }
+
+  // Movement speed in options
+  const msVal = parseFloat(moveSpeed);
+  if (msVal && msVal !== 0.25) {
+    opts['MovementSpeed'] = msVal;
+    hasOptions = true;
+  }
+  // Attack speed
+  const asVal = parseFloat(attackSpeed);
+  if (asVal && asVal !== 1.0) {
+    opts['AttackSpeed'] = asVal;
+    hasOptions = true;
+  }
+  // Knockback resistance in options
+  const krVal = parseFloat(knockbackRes);
+  if (krVal && krVal !== 0) {
+    opts['KnockbackResistance'] = krVal;
+    hasOptions = true;
+  }
+  // FollowRange in options
+  const frVal = parseFloat(followRange);
+  if (frVal && frVal !== 16) {
+    opts['FollowRange'] = frVal;
+    hasOptions = true;
+  }
+  // MaxCombatDistance in options
+  const mcVal = parseFloat(maxCombat);
+  if (mcVal && mcVal !== 30) {
+    opts['MaxCombatDistance'] = mcVal;
+    hasOptions = true;
+  }
+
+  if (hasOptions) {
+    lines.push(`${indent}Options:`);
+    for (const [key, val] of Object.entries(opts)) {
+      const v = typeof val === 'boolean' ? (val ? 'true' : 'false') : val;
+      lines.push(`${indent}${indent}${key}: ${v}`);
+    }
+  }
+
+  // Equipment
+  const validEquipment = equipment.filter(e => e.material && e.material.trim());
+  if (validEquipment.length > 0) {
+    lines.push(`${indent}Equipment:`);
+    for (const e of validEquipment) {
+      lines.push(`${indent}${indent}- ${e.material}:${e.chance} # ${e.slot}`);
+    }
+  }
+
+  // Drops
+  const hasExpDrops = parseInt(getVal('dropExp')) > 0;
+  const hasCustomDrops = drops.some(d => d.material && d.material.trim());
+  if (hasExpDrops || hasCustomDrops) {
+    lines.push(`${indent}Drops:`);
+    const expBase = parseInt(getVal('dropExp'));
+    const expPerLevel = parseInt(getVal('dropExpPerLevel'));
+    if (expBase > 0) {
+      lines.push(`${indent}${indent}- exp ${expBase} 1`);
+    }
+    for (const d of drops) {
+      if (d.material && d.material.trim()) {
+        lines.push(`${indent}${indent}- ${d.material.trim()} ${d.amount} ${d.chance}`);
+      }
+    }
+    if (expPerLevel > 0) {
+      lines.push(`${indent}DropsPerLevel:`);
+      lines.push(`${indent}${indent}- exp ${expPerLevel} 1`);
+    }
+  }
+
+  // Skills
+  const validSkills = skills.filter(s => s.name && s.name.trim());
+  if (validSkills.length > 0) {
+    lines.push(`${indent}Skills:`);
+    for (const s of validSkills) {
+      const chance = s.chance >= 1 ? '' : ` ${s.chance}`;
+      const trigger = s.trigger || 'onSpawn';
+      lines.push(`${indent}${indent}- skill{s=${s.name.trim()}} ~${trigger}${chance}`);
+    }
+  }
+
+  // AI Goals
+  if (aiGoals.length > 0) {
+    lines.push(`${indent}AIGoalSelectors:`);
+    for (const g of aiGoals) {
+      lines.push(`${indent}${indent}- ${g}`);
+    }
+  }
+
+  // AI Targets
+  if (aiTargets.length > 0) {
+    lines.push(`${indent}AITargetSelectors:`);
+    for (const t of aiTargets) {
+      lines.push(`${indent}${indent}- ${t}`);
+    }
+  }
+
+  // Level Modifiers
+  const modH = parseFloat(getVal('modHealth'));
+  const modD = parseFloat(getVal('modDamage'));
+  const modA = parseFloat(getVal('modArmor'));
+  if ((modH && modH > 0) || (modD && modD > 0) || (modA && modA > 0)) {
+    lines.push(`${indent}LevelModifiers:`);
+    if (modH && modH > 0) lines.push(`${indent}${indent}Health: ${modH}`);
+    if (modD && modD > 0) lines.push(`${indent}${indent}Damage: ${modD}`);
+    if (modA && modA > 0) lines.push(`${indent}${indent}Armor: ${modA}`);
+  }
+
+  // Kill Messages
+  const validKillMsgs = killMessages.filter(m => m.trim());
+  if (validKillMsgs.length > 0) {
+    lines.push(`${indent}KillMessages:`);
+    for (const m of validKillMsgs) {
+      lines.push(`${indent}${indent}- '${m.trim()}'`);
+    }
+  }
+
+  // Mount
+  const mount = getVal('mount').trim();
+  if (mount) lines.push(`${indent}Mount: '${mount}'`);
+
+  // Disguise
+  const disguise = getVal('disguise').trim();
+  if (disguise) lines.push(`${indent}Disguise: '${disguise}'`);
+
+  // World
+  const world = getVal('world').trim();
+  if (world) lines.push(`${indent}World: '${world}'`);
+
+  // Biome
+  const biome = getVal('biome').trim();
+  if (biome) lines.push(`${indent}Biome: '${biome}'`);
+
+  // Render
+  showPreview(lines.join('\n'));
+}
+
+function escapeYAML(val) {
+  if (typeof val === 'string' && (val.includes(':') || val.includes('#') || val.includes("'") || val.includes('&'))) {
+    return `'${val.replace(/'/g, "''")}'`;
+  }
+  return val;
+}
+
+function showPreview(content) {
+  const container = document.getElementById('previewContent');
+  if (content.startsWith('<div')) {
+    container.innerHTML = content;
+    return;
+  }
+  container.innerHTML = `<pre>${syntaxHighlight(content)}</pre>`;
+}
+
+function syntaxHighlight(yaml) {
+  // Escape HTML first
+  let html = yaml
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  // Comment lines (starting with #)
+  html = html.replace(/^(#.*)$/gm, '<span class="comment">$1</span>');
+
+  // Keys (word: at start of line or after indent)
+  html = html.replace(/^((?: {2,4})?)([\w-]+)(:)/gm, (match, space, key, colon) => {
+    return `${space}<span class="key">${key}</span>${colon}`;
+  });
+
+  // Boolean values
+  html = html.replace(/\b(true|false)\b/g, '<span class="bool">$1</span>');
+
+  // Numbers (including decimals)
+  html = html.replace(/\b(\d+\.?\d*)\b/g, '<span class="number">$1</span>');
+
+  // Strings in quotes
+  html = html.replace(/('.*?')/g, '<span class="string">$1</span>');
+
+  // List markers
+  html = html.replace(/^(- )/gm, '<span class="list-mark">$1</span>');
+
+  return html;
+}
+
+// ============================================================
+// Section collapse/expand
+// ============================================================
+function toggleSection(header) {
+  header.classList.toggle('collapsed');
+}
+
+// ============================================================
+// Copy & Export
+// ============================================================
+function getYAMLText() {
+  const name = getVal('mobName').trim();
+  if (!name) {
+    showToast('请先输入怪物内部名称', 'error');
+    return '';
+  }
+
+  // Force regenerate
+  const preview = document.getElementById('previewContent');
+  const pre = preview.querySelector('pre');
+  if (!pre) {
+    generateYAML();
+    const pre2 = preview.querySelector('pre');
+    return pre2 ? pre2.textContent : '';
+  }
+  return pre.textContent;
+}
+
+function copyYAML() {
+  const yaml = getYAMLText();
+  if (!yaml) return;
+
+  navigator.clipboard.writeText(yaml).then(() => {
+    showToast('已复制到剪贴板！', 'success');
+  }).catch(() => {
+    // Fallback
+    const textarea = document.createElement('textarea');
+    textarea.value = yaml;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+    showToast('已复制到剪贴板！', 'success');
+  });
+}
+
+function exportYAML() {
+  const yaml = getYAMLText();
+  if (!yaml) return;
+
+  const name = document.getElementById('mobName').value.trim() || 'mythicmob';
+  const blob = new Blob([yaml], { type: 'text/yaml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name}.yml`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`已导出 ${name}.yml！`, 'success');
+}
+
+function resetForm() {
+  if (!confirm('确定要重置所有设置吗？')) return;
+
+  // Reset inputs
+  document.getElementById('mobName').value = 'SkeletalKing';
+  document.getElementById('mobType').value = 'SKELETON';
+  document.getElementById('displayName').value = '&c&l骷髅王';
+  document.getElementById('level').value = '1';
+  document.getElementById('health').value = '200';
+  document.getElementById('damage').value = '30';
+  document.getElementById('armor').value = '10';
+  document.getElementById('movementSpeed').value = '0.3';
+  document.getElementById('attackSpeed').value = '0.5';
+  document.getElementById('knockbackResistance').value = '0.5';
+  document.getElementById('followRange').value = '32';
+  document.getElementById('maxCombatDistance').value = '50';
+  document.getElementById('armorPenetration').value = '0';
+  document.getElementById('knockback').value = '0';
+  document.getElementById('fireResistance').value = '';
+  document.getElementById('hideNametag').value = '';
+  document.getElementById('dropExp').value = '50';
+  document.getElementById('dropExpPerLevel').value = '5';
+  document.getElementById('modHealth').value = '5';
+  document.getElementById('modDamage').value = '1';
+  document.getElementById('modArmor').value = '0.5';
+  document.getElementById('mount').value = '';
+  document.getElementById('disguise').value = '';
+  document.getElementById('world').value = '';
+  document.getElementById('biome').value = '';
+
+  // Reset checkboxes
+  document.getElementById('optPreventRandomEquipment').checked = true;
+  document.getElementById('optPreventBlockInfested').checked = true;
+  document.getElementById('optPreventOtherDrops').checked = true;
+  document.getElementById('optPersistent').checked = true;
+  document.getElementById('optDespawn').checked = true;
+  document.getElementById('optSilent').checked = false;
+  document.getElementById('optShowHealth').checked = false;
+  document.getElementById('optCollision').checked = true;
+  document.getElementById('optInvincible').checked = false;
+  document.getElementById('optAlwaysShowName').checked = false;
+  document.getElementById('optTameable').checked = false;
+  document.getElementById('optInteractable').checked = false;
+
+  // Reset arrays
+  equipment = DEFAULT_EQUIPMENT.map(e => ({...e}));
+  drops = DEFAULT_DROPS.map(d => ({...d}));
+  skills = DEFAULT_SKILLS.map(s => ({...s}));
+  aiGoals = DEFAULT_AI_GOALS.map(g => g);
+  aiTargets = DEFAULT_AI_TARGETS.map(t => t);
+  killMessages = DEFAULT_KILL_MESSAGES.map(m => m);
+
+  renderEquipment();
+  renderDrops();
+  renderSkills();
+  renderAIGoals();
+  renderAITargets();
+  renderKillMessages();
+  generateYAML();
+  showToast('已重置为默认设置', 'info');
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
+}
+
+// ============================================================
+// Init
+// ============================================================
+renderEquipment();
+renderDrops();
+renderSkills();
+renderAIGoals();
+renderAITargets();
+renderKillMessages();
+generateYAML();
+</script>
+</body>
+</html>
